@@ -1332,6 +1332,98 @@
   .ktcs-turn-book-next, .ktcs-turn-book-prev,
   .ktcs-turn-lotus-next, .ktcs-turn-lotus-prev,
   .ktcs-turn-energy-next, .ktcs-turn-energy-prev { animation: none !important; }
+  .pdf-4d-stage.ktcs-living-active .pdf-living-img,
+  .pdf-4d-stage.ktcs-living-active .ktcs-living-aura { animation: none !important; }
+}
+
+/* === LIVING CINEMA 4D (60FPS, 0 TÍN DỤNG, KHỚP CHÍNH XÁC THỜI LƯỢNG PHỤ ĐỀ) === */
+.pdf-4d-stage.ktcs-living-active {
+  position: relative;
+  overflow: hidden;
+  background: #0f172a;
+}
+.pdf-4d-stage.ktcs-living-active .pdf-living-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  will-change: transform;
+  transform-origin: center center;
+}
+@keyframes ktcsCinemaLotus {
+  0% { transform: scale(1.00) translate3d(0, 0, 0); }
+  50% { transform: scale(1.042) translate3d(0, -4px, 0); }
+  100% { transform: scale(1.015) translate3d(0, 2px, 0); }
+}
+@keyframes ktcsCinemaEnergy {
+  0% { transform: scale(1.00) translate3d(0, 0, 0); }
+  50% { transform: scale(1.052) translate3d(-5px, -3px, 0); }
+  100% { transform: scale(1.02) translate3d(4px, 2px, 0); }
+}
+@keyframes ktcsCinemaFlow {
+  0% { transform: scale(1.008) translate3d(-4px, 0, 0); }
+  50% { transform: scale(1.046) translate3d(5px, -3px, 0); }
+  100% { transform: scale(1.015) translate3d(0, 2px, 0); }
+}
+.pdf-4d-stage.ktcs-living-active.ktcs-mood-lotus .pdf-living-img {
+  animation: ktcsCinemaLotus var(--ktcs-slide-dur, 27s) ease-in-out infinite alternate !important;
+}
+.pdf-4d-stage.ktcs-living-active.ktcs-mood-energy .pdf-living-img {
+  animation: ktcsCinemaEnergy var(--ktcs-slide-dur, 27s) ease-in-out infinite alternate !important;
+}
+.pdf-4d-stage.ktcs-living-active.ktcs-mood-flow .pdf-living-img {
+  animation: ktcsCinemaFlow var(--ktcs-slide-dur, 27s) ease-in-out infinite alternate !important;
+}
+@keyframes ktcsAuraBreath {
+  0%, 100% { opacity: 0.24; }
+  50% { opacity: 0.46; }
+}
+.ktcs-living-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(circle at 22% 18%, rgba(253, 224, 71, 0.22), transparent 46%),
+              radial-gradient(circle at 82% 84%, rgba(56, 189, 248, 0.14), transparent 48%),
+              inset 0 0 42px rgba(245, 196, 81, 0.18);
+  animation: ktcsAuraBreath 6.5s ease-in-out infinite;
+}
+.ktcs-mood-lotus .ktcs-living-aura {
+  background: radial-gradient(circle at 50% 15%, rgba(254, 240, 138, 0.24), transparent 52%),
+              radial-gradient(circle at 50% 90%, rgba(244, 114, 182, 0.16), transparent 48%);
+}
+.ktcs-mood-energy .ktcs-living-aura {
+  background: radial-gradient(circle at 18% 82%, rgba(251, 146, 60, 0.22), transparent 46%),
+              radial-gradient(circle at 84% 18%, rgba(250, 204, 21, 0.25), transparent 46%);
+}
+.ktcs-living-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+.ktcs-living-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  z-index: 8;
+  pointer-events: none;
+  background: rgba(15, 23, 42, 0.28);
+}
+.ktcs-living-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #f59e0b, #fde047, #38bdf8);
+  transition: width 0.22s linear;
+}
+.pdf-4d-stage.ktcs-cinema-paused .pdf-living-img,
+.pdf-4d-stage.ktcs-cinema-paused .ktcs-living-aura,
+.pdf-4d-stage.ktcs-cinema-paused .cinema-light-sweep {
+  animation-play-state: paused !important;
 }
 
   </style>
@@ -5092,8 +5184,164 @@ window.ktcsSendSlideToGemini = function() {
   let wakeLock = null;
   let syncTimer = null;
   let animClearTimer = null;
+  let particleRaf = null;
+  let particleCanvasRef = null;
   let autoPromptDismissed = false;
   let gestureBound = false;
+
+  function getSlideMood(slideIdx) {
+    const s = (window.SLIDES && window.SLIDES[slideIdx]) || {};
+    const fx = s.fx_preset || 'stars';
+    if (fx === 'lotus') return 'lotus';
+    if (fx === 'fireworks' || fx === 'firecrackers') return 'energy';
+    return 'flow';
+  }
+
+  function getSlideSubtitleDuration(slideIdx) {
+    const cue = ((getTrack().slides || [])[slideIdx]) || { duration: 27 };
+    const speechRate = (audio && audio.playbackRate) ? audio.playbackRate : SPEEDS[speedIdx];
+    return Math.max(8, (cue.duration || 27) / Math.max(0.5, speechRate));
+  }
+
+  function stopLivingParticles() {
+    if (particleRaf) {
+      cancelAnimationFrame(particleRaf);
+      particleRaf = null;
+    }
+    particleCanvasRef = null;
+  }
+
+  function startLivingParticles(canvas, mood) {
+    if (!canvas) return;
+    if (particleCanvasRef === canvas && particleRaf) return;
+    stopLivingParticles();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    particleCanvasRef = canvas;
+
+    const resizeCanvas = () => {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(300, Math.round(rect.width || 640));
+      const h = Math.max(180, Math.round(rect.height || 360));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    };
+    resizeCanvas();
+
+    const count = mood === 'energy' ? 34 : (mood === 'lotus' ? 26 : 30);
+    const palette = mood === 'lotus'
+      ? ['rgba(254,240,138,', 'rgba(251,207,232,', 'rgba(255,251,235,']
+      : (mood === 'energy'
+        ? ['rgba(253,224,71,', 'rgba(251,146,60,', 'rgba(254,249,195,']
+        : ['rgba(254,240,138,', 'rgba(125,211,252,', 'rgba(255,255,255,']);
+
+    const particles = Array.from({ length: count }, (_, i) => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: mood === 'lotus' ? (1.8 + Math.random() * 2.8) : (1.1 + Math.random() * 2.4),
+      vx: (Math.random() - 0.5) * (mood === 'energy' ? 0.35 : 0.22),
+      vy: mood === 'energy' ? -(0.35 + Math.random() * 0.55) : -(0.14 + Math.random() * 0.28),
+      alpha: 0.22 + Math.random() * 0.48,
+      phase: Math.random() * Math.PI * 2,
+      color: palette[i % palette.length],
+    }));
+
+    const tick = () => {
+      if (particleCanvasRef !== canvas || !canvas.isConnected) {
+        stopLivingParticles();
+        return;
+      }
+      if (!document.hidden) {
+        resizeCanvas();
+        const w = canvas.width;
+        const h = canvas.height;
+        const paused = active && audio && audio.paused;
+        ctx.clearRect(0, 0, w, h);
+        const now = performance.now() * 0.0018;
+        for (const p of particles) {
+          if (!paused) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.y < -12) { p.y = h + 10; p.x = Math.random() * w; }
+            if (p.x < -12) p.x = w + 10;
+            if (p.x > w + 12) p.x = -10;
+          }
+          const pulse = 0.65 + 0.35 * Math.sin(now + p.phase);
+          const a = (p.alpha * pulse).toFixed(3);
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.4);
+          g.addColorStop(0, `${p.color}${a})`);
+          g.addColorStop(1, `${p.color}0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      particleRaf = requestAnimationFrame(tick);
+    };
+    particleRaf = requestAnimationFrame(tick);
+  }
+
+  function mountLivingCinema(slideIdx) {
+    const s = (window.SLIDES && window.SLIDES[slideIdx]) || {};
+    const hasVideo = !!(s.video || s.customVideoUrl);
+    if (!hasVideo) {
+      if (typeof window.ktcsStopMediaCycle === 'function') {
+        try { window.ktcsStopMediaCycle('living-cinema-4d'); } catch (e) {}
+      }
+      let curMode = '';
+      try { if (typeof mediaMode !== 'undefined') curMode = mediaMode; } catch (e) {}
+      if (curMode === 'video' && typeof window.setMediaMode === 'function') {
+        try { window.setMediaMode('flow_image', { auto: true }); } catch (e) {}
+      }
+    }
+
+    const stage = document.querySelector('#slideContainer .pdf-4d-stage');
+    if (!stage) {
+      stopLivingParticles();
+      return;
+    }
+
+    const mood = getSlideMood(slideIdx);
+    const durSec = getSlideSubtitleDuration(slideIdx);
+    stage.classList.add('ktcs-living-active');
+    stage.classList.remove('ktcs-mood-lotus', 'ktcs-mood-energy', 'ktcs-mood-flow');
+    stage.classList.add(`ktcs-mood-${mood}`);
+    stage.style.setProperty('--ktcs-slide-dur', `${durSec.toFixed(2)}s`);
+    stage.classList.toggle('ktcs-cinema-paused', !!(active && audio && audio.paused));
+
+    if (!stage.querySelector('.ktcs-living-aura')) {
+      const aura = document.createElement('div');
+      aura.className = 'ktcs-living-aura';
+      stage.appendChild(aura);
+    }
+    let canvas = stage.querySelector('.ktcs-living-particles');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.className = 'ktcs-living-particles';
+      stage.appendChild(canvas);
+    }
+    if (!stage.querySelector('.ktcs-living-progress')) {
+      const prog = document.createElement('div');
+      prog.className = 'ktcs-living-progress';
+      prog.innerHTML = '<div class="ktcs-living-progress-fill"></div>';
+      stage.appendChild(prog);
+    }
+    startLivingParticles(canvas, mood);
+  }
+
+  function updateLivingCinemaProgress(ratio) {
+    const fill = document.querySelector('#slideContainer .ktcs-living-progress-fill');
+    if (fill) fill.style.width = `${Math.max(0, Math.min(100, ratio * 100)).toFixed(2)}%`;
+    const stage = document.querySelector('#slideContainer .pdf-4d-stage');
+    if (stage) {
+      stage.classList.toggle('ktcs-cinema-paused', !!(active && audio && audio.paused));
+    }
+  }
 
   function getCurSlideIdx() {
     try { if (typeof cur === 'number' && !isNaN(cur)) return cur; } catch (e) {}
@@ -5258,6 +5506,7 @@ window.ktcsSendSlideToGemini = function() {
       }
       const inlineFill = document.getElementById('inlineAudioFill');
       if (inlineFill) inlineFill.style.width = Math.min(100, Math.round(ratio * 100)) + '%';
+      updateLivingCinemaProgress(ratio);
 
       if (!audio.paused || forceFlipCards) {
         revealCardsByRatio(ratio);
@@ -5385,6 +5634,7 @@ window.ktcsSendSlideToGemini = function() {
       speedIdx = (speedIdx + 1) % SPEEDS.length;
       audio.playbackRate = SPEEDS[speedIdx];
       speedBtn.textContent = `⏱️ ${SPEEDS[speedIdx]}x`;
+      mountLivingCinema(getCurSlideIdx());
       updateMediaSession(findSlideAtTime(audio.currentTime || 0));
     },
     jumpSlide(delta) {
@@ -5429,6 +5679,8 @@ window.ktcsSendSlideToGemini = function() {
       if (typeof window.updateKaraokeWords === 'function' && s.script) {
         try { window.updateKaraokeWords(s.script, ratio); } catch (e) {}
       }
+      mountLivingCinema(slideIdx);
+      updateLivingCinemaProgress(ratio);
       revealCardsByRatio(ratio);
       return { slideIdx, ratio, curAfter: getCurSlideIdx() };
     },
@@ -5438,7 +5690,35 @@ window.ktcsSendSlideToGemini = function() {
     }
   };
 
-  // Bọc goToSlide để mọi lần lật trang đều có chuyển động 3D khớp nội dung & đồng bộ tua audio
+  // Bọc ktcsStartMediaCycle để slide không có file MP4 luôn giữ Living Cinema 4D 60fps (không nhảy sang YouTube sau 5.5s)
+  const origStartCycle = window.ktcsStartMediaCycle;
+  if (typeof origStartCycle === 'function') {
+    window.ktcsStartMediaCycle = function(fromCurrentLayer) {
+      const idx = getCurSlideIdx();
+      const s = (window.SLIDES && window.SLIDES[idx]) || {};
+      if (!s.video && !s.customVideoUrl) {
+        mountLivingCinema(idx);
+        return;
+      }
+      return origStartCycle.apply(this, arguments);
+    };
+  }
+
+  // Bọc setMediaMode để bật lại Living Cinema 4D mỗi khi chọn lớp ảnh
+  const origSetMediaMode = window.setMediaMode;
+  if (typeof origSetMediaMode === 'function') {
+    window.setMediaMode = function(mode, opts) {
+      const res = origSetMediaMode.apply(this, arguments);
+      if (mode === 'flow_image' || mode === 'image') {
+        setTimeout(() => mountLivingCinema(getCurSlideIdx()), 40);
+      } else {
+        stopLivingParticles();
+      }
+      return res;
+    };
+  }
+
+  // Bọc goToSlide để mọi lần lật trang đều có chuyển động 3D khớp nội dung, Living Cinema 4D & đồng bộ tua audio
   const origGoToSlide = window.goToSlide;
   if (typeof origGoToSlide === 'function') {
     window.goToSlide = function(idx) {
@@ -5448,6 +5728,7 @@ window.ktcsSendSlideToGemini = function() {
       if (nextIdx !== prevIdx) {
         triggerPageTurnAnim(prevIdx, nextIdx);
       }
+      setTimeout(() => mountLivingCinema(nextIdx), 80);
       if (!isSyncingSlide && active && !audio.paused && autoFlipEnabled) {
         const track = getTrack();
         if (track.slides[nextIdx]) {
@@ -5461,7 +5742,7 @@ window.ktcsSendSlideToGemini = function() {
   }
 
   audio.addEventListener('timeupdate', () => syncUi());
-  audio.addEventListener('play', () => { hidePrompt(); startSyncTimer(); syncUi(); });
+  audio.addEventListener('play', () => { hidePrompt(); startSyncTimer(); mountLivingCinema(getCurSlideIdx()); syncUi(); });
   audio.addEventListener('pause', () => { stopSyncTimer(); syncUi(); });
   audio.addEventListener('ended', () => {
     stopSyncTimer();
@@ -5472,6 +5753,7 @@ window.ktcsSendSlideToGemini = function() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && active) {
       lastSyncedSlide = -1;
+      mountLivingCinema(getCurSlideIdx());
       syncUi();
     }
   });
@@ -5497,6 +5779,9 @@ window.ktcsSendSlideToGemini = function() {
   window.KTCSContinuousPlayer = player;
   syncUi();
   requestWakeLockSafe();
+
+  // Kích hoạt Living Cinema 4D ngay khi mở bài (khớp thời lượng phụ đề từng trang)
+  setTimeout(() => mountLivingCinema(getCurSlideIdx()), 320);
 
   // Tự động đọc & tự lật trang ngay khi mở bài giảng
   setTimeout(() => {
