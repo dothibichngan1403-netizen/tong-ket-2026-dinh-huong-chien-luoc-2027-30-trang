@@ -1253,6 +1253,87 @@
   }
 }
 
+/* === THANH NHẮC 1 CHẠM TỰ ĐỘNG ĐỌC (CHỈ HIỆN KHI TRÌNH DUYỆT CHẶN AUTOPLAY) === */
+#ktcsAutoPlayPrompt {
+  position: fixed;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  z-index: 9600;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  color: #0b1120;
+  border: 2px solid #fef08a;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  animation: ktcsPromptPulse 2.1s ease-in-out infinite;
+}
+#ktcsAutoPlayPrompt .kma-prompt-close {
+  border: none;
+  background: rgba(11, 17, 32, 0.16);
+  color: #0b1120;
+  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+@keyframes ktcsPromptPulse {
+  0%, 100% { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(250, 204, 21, 0.55); }
+  50% { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 10px rgba(250, 204, 21, 0); }
+}
+
+/* === CHUYỂN ĐỘNG LẬT TRANG 3D KHỚP SẮC THÁI NỘI DUNG === */
+#slideContainer.ktcs-page-anim-wrap {
+  perspective: 1800px;
+  transform-style: preserve-3d;
+}
+@keyframes ktcsFlipBookNext {
+  0% { opacity: 0.35; transform: perspective(1800px) rotateY(-16deg) translateX(26px) scale(0.98); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0) scale(1); }
+}
+@keyframes ktcsFlipBookPrev {
+  0% { opacity: 0.35; transform: perspective(1800px) rotateY(16deg) translateX(-26px) scale(0.98); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0) scale(1); }
+}
+@keyframes ktcsFlipLotusNext {
+  0% { opacity: 0.25; transform: perspective(1800px) rotateY(-8deg) translateY(14px) scale(0.985); filter: brightness(1.06); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateY(0) scale(1); filter: brightness(1); }
+}
+@keyframes ktcsFlipLotusPrev {
+  0% { opacity: 0.25; transform: perspective(1800px) rotateY(8deg) translateY(14px) scale(0.985); filter: brightness(1.06); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateY(0) scale(1); filter: brightness(1); }
+}
+@keyframes ktcsFlipEnergyNext {
+  0% { opacity: 0.3; transform: perspective(1800px) rotateY(-22deg) translateX(34px) scale(0.95); filter: saturate(1.15); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0) scale(1); filter: saturate(1); }
+}
+@keyframes ktcsFlipEnergyPrev {
+  0% { opacity: 0.3; transform: perspective(1800px) rotateY(22deg) translateX(-34px) scale(0.95); filter: saturate(1.15); }
+  100% { opacity: 1; transform: perspective(1800px) rotateY(0deg) translateX(0) scale(1); filter: saturate(1); }
+}
+.ktcs-turn-book-next { transform-origin: left center; animation: ktcsFlipBookNext 0.72s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ktcs-turn-book-prev { transform-origin: right center; animation: ktcsFlipBookPrev 0.72s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ktcs-turn-lotus-next { transform-origin: left center; animation: ktcsFlipLotusNext 0.85s ease-out both; }
+.ktcs-turn-lotus-prev { transform-origin: right center; animation: ktcsFlipLotusPrev 0.85s ease-out both; }
+.ktcs-turn-energy-next { transform-origin: left center; animation: ktcsFlipEnergyNext 0.62s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ktcs-turn-energy-prev { transform-origin: right center; animation: ktcsFlipEnergyPrev 0.62s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  #ktcsAutoPlayPrompt { animation: none; }
+  .ktcs-turn-book-next, .ktcs-turn-book-prev,
+  .ktcs-turn-lotus-next, .ktcs-turn-lotus-prev,
+  .ktcs-turn-energy-next, .ktcs-turn-energy-prev { animation: none !important; }
+}
+
   </style>
 </head>
 <body class="style-cinema">
@@ -1717,11 +1798,16 @@
 
 
 
+  <!-- THANH NHẮC 1 CHẠM TỰ ĐỘNG ĐỌC -->
+  <div id="ktcsAutoPlayPrompt" role="button" tabindex="0" style="display:none" onclick="window.KTCSContinuousPlayer && window.KTCSContinuousPlayer.startFromPrompt()">
+    <span>🔊 Chạm vào đây (hoặc bất kỳ đâu) để <b>Tự Động Đọc &amp; Lật 30 trang</b></span>
+    <button type="button" class="kma-prompt-close" onclick="event.stopPropagation(); window.KTCSContinuousPlayer && window.KTCSContinuousPlayer.dismissPrompt()" aria-label="Đóng">✕</button>
+  </div>
   <!-- TRÌNH PHÁT AUDIO XUYÊN SUỐT ĐA THIẾT BỊ & KHÓA MÀN HÌNH -->
   <audio id="ktcsContinuousAudio" playsinline preload="metadata" style="display:none"></audio>
   <div id="ktcsMobileAudioBar" role="region" aria-label="Trình phát giọng đọc xuyên suốt toàn bài">
     <div class="kma-head">
-      <div class="kma-title">🎧 Nghe Xuyên Suốt • Khóa Màn Hình</div>
+      <div class="kma-title">🎧 Nghe Xuyên Suốt • Tự Lật 3D</div>
       <div style="display:flex;gap:6px;align-items:center;">
         <button type="button" class="kma-btn primary" id="kmaPlayBtn" onclick="window.KTCSContinuousPlayer.togglePlay()">▶ Nghe Toàn Bài</button>
         <button type="button" class="kma-btn" id="kmaCollapseBtn" onclick="window.KTCSContinuousPlayer.toggleCollapse()" title="Thu gọn / Mở rộng">⊟</button>
@@ -1731,6 +1817,7 @@
       <div class="kma-row">
         <button type="button" class="kma-btn active" id="kmaVoiceNu" onclick="window.KTCSContinuousPlayer.setGender('nu')">👩 Nữ Miền Nam</button>
         <button type="button" class="kma-btn" id="kmaVoiceNam" onclick="window.KTCSContinuousPlayer.setGender('nam')">👨 Nam Miền Nam</button>
+        <button type="button" class="kma-btn active" id="kmaAutoFlipBtn" onclick="window.KTCSContinuousPlayer.toggleAutoFlip()">📖 Tự Lật: BẬT</button>
         <button type="button" class="kma-btn" id="kmaSpeedBtn" onclick="window.KTCSContinuousPlayer.cycleSpeed()">⏱️ 1.0x</button>
         <button type="button" class="kma-btn" onclick="window.KTCSContinuousPlayer.jumpSlide(-1)" title="Trang trước">⏮</button>
         <button type="button" class="kma-btn" onclick="window.KTCSContinuousPlayer.jumpSlide(1)" title="Trang sau">⏭</button>
@@ -1740,7 +1827,7 @@
         <input type="range" id="kmaSeekRange" min="0" max="1000" value="0" oninput="window.KTCSContinuousPlayer.onSeekInput(this.value)" />
         <span id="kmaTotTime" style="font-size:0.78rem;font-weight:800;color:#cbd5e1;min-width:42px;">00:00</span>
       </div>
-      <div class="kma-meta" id="kmaStatusLine">Sẵn sàng đọc xuyên suốt 30 trang (chạy nền trên iPhone, Android, iPad, PC)</div>
+      <div class="kma-meta" id="kmaStatusLine">Sẵn sàng đọc &amp; tự lật 3D xuyên suốt 30 trang (iPhone, Android, iPad, PC)</div>
     </div>
   </div>
 
@@ -4977,9 +5064,11 @@ window.ktcsSendSlideToGemini = function() {
   if (!window.KTCS_CONTINUOUS_CUES) return;
   const audio = document.getElementById('ktcsContinuousAudio');
   const bar = document.getElementById('ktcsMobileAudioBar');
+  const promptEl = document.getElementById('ktcsAutoPlayPrompt');
   const playBtn = document.getElementById('kmaPlayBtn');
   const btnNu = document.getElementById('kmaVoiceNu');
   const btnNam = document.getElementById('kmaVoiceNam');
+  const autoFlipBtn = document.getElementById('kmaAutoFlipBtn');
   const speedBtn = document.getElementById('kmaSpeedBtn');
   const seekRange = document.getElementById('kmaSeekRange');
   const curTimeEl = document.getElementById('kmaCurTime');
@@ -4988,11 +5077,48 @@ window.ktcsSendSlideToGemini = function() {
   const collapseBtn = document.getElementById('kmaCollapseBtn');
 
   const SPEEDS = [0.85, 1.0, 1.15, 1.3];
+  const TURN_CLASSES = [
+    'ktcs-turn-book-next', 'ktcs-turn-book-prev',
+    'ktcs-turn-lotus-next', 'ktcs-turn-lotus-prev',
+    'ktcs-turn-energy-next', 'ktcs-turn-energy-prev'
+  ];
   let speedIdx = 1;
   let gender = 'nu';
   let active = false;
+  let autoFlipEnabled = true;
+  let isSyncingSlide = false;
   let lastSyncedSlide = -1;
+  let cardRevealStage = 0;
   let wakeLock = null;
+  let syncTimer = null;
+  let animClearTimer = null;
+  let autoPromptDismissed = false;
+  let gestureBound = false;
+
+  function getCurSlideIdx() {
+    try { if (typeof cur === 'number' && !isNaN(cur)) return cur; } catch (e) {}
+    if (typeof window.cur === 'number' && !isNaN(window.cur)) return window.cur;
+    return 0;
+  }
+
+  function triggerPageTurnAnim(prevIdx, nextIdx) {
+    const container = document.getElementById('slideContainer');
+    if (!container) return;
+    container.classList.add('ktcs-page-anim-wrap');
+    TURN_CLASSES.forEach(c => container.classList.remove(c));
+    if (animClearTimer) { clearTimeout(animClearTimer); animClearTimer = null; }
+    const s = (window.SLIDES && window.SLIDES[nextIdx]) || {};
+    const fx = s.fx_preset || 'stars';
+    const mood = (fx === 'lotus') ? 'lotus' : ((fx === 'fireworks' || fx === 'firecrackers') ? 'energy' : 'book');
+    const dir = (nextIdx >= prevIdx) ? 'next' : 'prev';
+    const cls = `ktcs-turn-${mood}-${dir}`;
+    void container.offsetWidth;
+    container.classList.add(cls);
+    animClearTimer = setTimeout(() => {
+      container.classList.remove(cls);
+      animClearTimer = null;
+    }, 920);
+  }
 
   function fmtTime(sec) {
     if (!isFinite(sec) || sec < 0) return '00:00';
@@ -5011,6 +5137,26 @@ window.ktcsSendSlideToGemini = function() {
       if (t >= slides[i].start - 0.15) return i;
     }
     return 0;
+  }
+
+  function hidePrompt() {
+    if (promptEl) promptEl.style.display = 'none';
+  }
+
+  function showPrompt() {
+    if (promptEl && !autoPromptDismissed) promptEl.style.display = 'flex';
+  }
+
+  function startSyncTimer() {
+    if (syncTimer) return;
+    syncTimer = setInterval(() => {
+      if (audio.paused) { stopSyncTimer(); return; }
+      syncUi();
+    }, 220);
+  }
+
+  function stopSyncTimer() {
+    if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
   }
 
   function updateMediaSession(slideIdx) {
@@ -5052,11 +5198,26 @@ window.ktcsSendSlideToGemini = function() {
     });
   }
 
-  function syncUi() {
+  function revealCardsByRatio(ratio) {
+    const cards = document.querySelectorAll('#slideContainer .flip-card-4d');
+    if (!cards.length) return;
+    const thresholds = [0.36, 0.60, 0.82];
+    thresholds.forEach((th, idx) => {
+      if (ratio >= th && cardRevealStage <= idx && cards[idx]) {
+        cards[idx].classList.add('flipped');
+        cardRevealStage = idx + 1;
+      }
+    });
+  }
+
+  function syncUi(forceFlipCards) {
     const track = getTrack();
     const total = (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : track.total_duration;
     const ct = audio.currentTime || 0;
     const slideIdx = findSlideAtTime(ct);
+    const cue = track.slides[slideIdx] || { start: 0, duration: 1 };
+    const ratio = Math.max(0, Math.min(1, (ct - cue.start) / Math.max(0.5, cue.duration)));
+
     curTimeEl.textContent = fmtTime(ct);
     totTimeEl.textContent = fmtTime(total);
     if (total > 0) seekRange.value = Math.round((ct / total) * 1000);
@@ -5068,24 +5229,43 @@ window.ktcsSendSlideToGemini = function() {
     }
     btnNu.classList.toggle('active', gender === 'nu');
     btnNam.classList.toggle('active', gender === 'nam');
+    if (autoFlipBtn) {
+      autoFlipBtn.classList.toggle('active', autoFlipEnabled);
+      autoFlipBtn.textContent = autoFlipEnabled ? '📖 Tự Lật: BẬT' : '📖 Tự Lật: TẮT';
+    }
     const s = (window.SLIDES && window.SLIDES[slideIdx]) || {};
     const voiceLabel = gender === 'nu' ? 'Nữ Miền Nam' : 'Nam Miền Nam';
     statusEl.textContent = `${audio.paused ? '⏸' : '🔊'} Trang ${slideIdx + 1}/${track.slides.length} (${voiceLabel}) • ${s.title_plain || ''}`;
 
-    if (active && slideIdx !== lastSyncedSlide) {
-      lastSyncedSlide = slideIdx;
-      if (typeof window.cur === 'number' && window.cur !== slideIdx && typeof window.goToSlide === 'function') {
+    if (active && autoFlipEnabled) {
+      const curNow = getCurSlideIdx();
+      if (slideIdx !== curNow && typeof window.goToSlide === 'function') {
+        lastSyncedSlide = slideIdx;
+        cardRevealStage = 0;
+        isSyncingSlide = true;
+        try { autoReadOnSlideChange = false; } catch (e) {}
         try { window.goToSlide(slideIdx); } catch (e) {}
+        isSyncingSlide = false;
+        updateMediaSession(slideIdx);
+      } else if (slideIdx !== lastSyncedSlide) {
+        lastSyncedSlide = slideIdx;
+        cardRevealStage = 0;
+        updateMediaSession(slideIdx);
       }
+
       if (typeof window.updateKaraokeWords === 'function' && s.script) {
-        try { window.updateKaraokeWords(s.script, 0); } catch (e) {}
+        try { window.updateKaraokeWords(s.script, ratio); } catch (e) {}
       }
-      updateMediaSession(slideIdx);
+      const inlineFill = document.getElementById('inlineAudioFill');
+      if (inlineFill) inlineFill.style.width = Math.min(100, Math.round(ratio * 100)) + '%';
+
+      if (!audio.paused || forceFlipCards) {
+        revealCardsByRatio(ratio);
+      }
     }
   }
 
   async function requestWakeLockSafe() {
-    // Không ép sáng màn hình; người dùng tắt màn hình thoải mái, audio HTML5 vẫn chạy nền chuẩn OS.
     if (wakeLock) { try { await wakeLock.release(); wakeLock = null; } catch (e) {} }
   }
 
@@ -5106,8 +5286,35 @@ window.ktcsSendSlideToGemini = function() {
     }
   }
 
+  function bindFirstGestureAutoStart() {
+    if (gestureBound) return;
+    gestureBound = true;
+    const onFirstGesture = (e) => {
+      if (autoPromptDismissed || !audio.paused) {
+        cleanup();
+        return;
+      }
+      if (e.target && e.target.closest && (
+        e.target.closest('.kma-prompt-close') ||
+        e.target.closest('#kmaCollapseBtn') ||
+        e.target.closest('#kmaAutoFlipBtn') ||
+        e.target.closest('#kmaPlayBtn')
+      )) {
+        return;
+      }
+      cleanup();
+      player.play(getCurSlideIdx(), false);
+    };
+    const cleanup = () => {
+      document.removeEventListener('pointerdown', onFirstGesture, true);
+      document.removeEventListener('keydown', onFirstGesture, true);
+    };
+    document.addEventListener('pointerdown', onFirstGesture, true);
+    document.addEventListener('keydown', onFirstGesture, true);
+  }
+
   const player = {
-    async play(fromSlideIdx) {
+    async play(fromSlideIdx, silentAuto) {
       try {
         if (window.KTCSAudioLock && typeof window.KTCSAudioLock.stopNarration === 'function') {
           window.KTCSAudioLock.stopNarration(false);
@@ -5117,20 +5324,29 @@ window.ktcsSendSlideToGemini = function() {
       active = true;
       const startIdx = (typeof fromSlideIdx === 'number')
         ? fromSlideIdx
-        : ((audio.currentTime > 0.5 && audio.src) ? undefined : (typeof window.cur === 'number' ? window.cur : 0));
+        : ((audio.currentTime > 0.5 && audio.src) ? undefined : getCurSlideIdx());
       ensureLoaded(startIdx);
       audio.playbackRate = SPEEDS[speedIdx];
       try {
         await audio.play();
+        hidePrompt();
         bindMediaSessionHandlers();
+        startSyncTimer();
         updateMediaSession(findSlideAtTime(audio.currentTime || 0));
         syncUi();
       } catch (e) {
-        statusEl.textContent = '⚠️ Chạm lại nút Nghe Toàn Bài để trình duyệt cho phép phát âm thanh.';
+        if (silentAuto) {
+          showPrompt();
+          bindFirstGestureAutoStart();
+        } else {
+          statusEl.textContent = '⚠️ Chạm lại nút Nghe Toàn Bài để trình duyệt cho phép phát âm thanh.';
+          showPrompt();
+        }
       }
     },
     pause() {
       audio.pause();
+      stopSyncTimer();
       syncUi();
       updateMediaSession(findSlideAtTime(audio.currentTime || 0));
     },
@@ -5138,16 +5354,30 @@ window.ktcsSendSlideToGemini = function() {
       if (audio.paused) this.play();
       else this.pause();
     },
+    toggleAutoFlip() {
+      autoFlipEnabled = !autoFlipEnabled;
+      syncUi();
+    },
+    startFromPrompt() {
+      autoPromptDismissed = false;
+      hidePrompt();
+      this.play(getCurSlideIdx(), false);
+    },
+    dismissPrompt() {
+      autoPromptDismissed = true;
+      hidePrompt();
+    },
     setGender(g) {
       const newG = (g === 'nam' || g === 'male') ? 'nam' : 'nu';
       const wasPlaying = !audio.paused;
-      const curSlideIdx = active ? findSlideAtTime(audio.currentTime || 0) : (typeof window.cur === 'number' ? window.cur : 0);
+      const curSlideIdx = active ? findSlideAtTime(audio.currentTime || 0) : getCurSlideIdx();
       gender = newG;
       window.ktcsVoiceGender = newG;
       if (typeof window.voiceGender !== 'undefined') window.voiceGender = (newG === 'nu' ? 'female' : 'male');
       if (typeof window.syncVoiceGenderBadges === 'function') window.syncVoiceGenderBadges();
       ensureLoaded(curSlideIdx);
       lastSyncedSlide = -1;
+      cardRevealStage = 0;
       if (wasPlaying) this.play(curSlideIdx);
       else syncUi();
     },
@@ -5159,9 +5389,10 @@ window.ktcsSendSlideToGemini = function() {
     },
     jumpSlide(delta) {
       const track = getTrack();
-      const idx = active ? findSlideAtTime(audio.currentTime || 0) : (typeof window.cur === 'number' ? window.cur : 0);
+      const idx = active ? findSlideAtTime(audio.currentTime || 0) : getCurSlideIdx();
       const nextIdx = Math.max(0, Math.min(track.slides.length - 1, idx + delta));
       lastSyncedSlide = -1;
+      cardRevealStage = 0;
       if (audio.paused && !active) {
         if (typeof window.goToSlide === 'function') window.goToSlide(nextIdx);
       } else {
@@ -5174,7 +5405,32 @@ window.ktcsSendSlideToGemini = function() {
       ensureLoaded();
       audio.currentTime = (Number(val) / 1000) * total;
       lastSyncedSlide = -1;
+      cardRevealStage = 0;
       syncUi();
+    },
+    previewAtTime(sec) {
+      active = true;
+      ensureLoaded();
+      try { audio.currentTime = sec; } catch (e) {}
+      const track = getTrack();
+      const ct = sec;
+      const slideIdx = findSlideAtTime(ct);
+      const cue = track.slides[slideIdx] || { start: 0, duration: 1 };
+      const ratio = Math.max(0, Math.min(1, (ct - cue.start) / Math.max(0.5, cue.duration)));
+      if (autoFlipEnabled && slideIdx !== getCurSlideIdx() && typeof window.goToSlide === 'function') {
+        lastSyncedSlide = slideIdx;
+        cardRevealStage = 0;
+        isSyncingSlide = true;
+        try { autoReadOnSlideChange = false; } catch (e) {}
+        try { window.goToSlide(slideIdx); } catch (e) {}
+        isSyncingSlide = false;
+      }
+      const s = (window.SLIDES && window.SLIDES[slideIdx]) || {};
+      if (typeof window.updateKaraokeWords === 'function' && s.script) {
+        try { window.updateKaraokeWords(s.script, ratio); } catch (e) {}
+      }
+      revealCardsByRatio(ratio);
+      return { slideIdx, ratio, curAfter: getCurSlideIdx() };
     },
     toggleCollapse() {
       bar.classList.toggle('collapsed');
@@ -5182,10 +5438,33 @@ window.ktcsSendSlideToGemini = function() {
     }
   };
 
-  audio.addEventListener('timeupdate', syncUi);
-  audio.addEventListener('play', syncUi);
-  audio.addEventListener('pause', syncUi);
+  // Bọc goToSlide để mọi lần lật trang đều có chuyển động 3D khớp nội dung & đồng bộ tua audio
+  const origGoToSlide = window.goToSlide;
+  if (typeof origGoToSlide === 'function') {
+    window.goToSlide = function(idx) {
+      const prevIdx = getCurSlideIdx();
+      const res = origGoToSlide.apply(this, arguments);
+      const nextIdx = getCurSlideIdx();
+      if (nextIdx !== prevIdx) {
+        triggerPageTurnAnim(prevIdx, nextIdx);
+      }
+      if (!isSyncingSlide && active && !audio.paused && autoFlipEnabled) {
+        const track = getTrack();
+        if (track.slides[nextIdx]) {
+          lastSyncedSlide = nextIdx;
+          cardRevealStage = 0;
+          ensureLoaded(nextIdx);
+        }
+      }
+      return res;
+    };
+  }
+
+  audio.addEventListener('timeupdate', () => syncUi());
+  audio.addEventListener('play', () => { hidePrompt(); startSyncTimer(); syncUi(); });
+  audio.addEventListener('pause', () => { stopSyncTimer(); syncUi(); });
   audio.addEventListener('ended', () => {
+    stopSyncTimer();
     active = false;
     syncUi();
     statusEl.textContent = '✅ Đã đọc trọn vẹn toàn bộ bài giảng! Bấm để nghe lại.';
@@ -5198,7 +5477,6 @@ window.ktcsSendSlideToGemini = function() {
   });
 
   // Đồng bộ nút "Đọc Hết N Trang" & nút chọn Nam/Nữ trên thanh HUD với trình phát xuyên suốt
-  const origToggleSpeakAll = window.toggleSpeakAll;
   window.toggleSpeakAll = function() {
     player.togglePlay();
   };
@@ -5214,12 +5492,16 @@ window.ktcsSendSlideToGemini = function() {
     syncUi();
   };
 
-  // Mặc định chọn giọng Nữ miền Nam khi khởi động
   window.ktcsVoiceGender = 'nu';
   if (typeof window.syncVoiceGenderBadges === 'function') window.syncVoiceGenderBadges();
   window.KTCSContinuousPlayer = player;
   syncUi();
   requestWakeLockSafe();
+
+  // Tự động đọc & tự lật trang ngay khi mở bài giảng
+  setTimeout(() => {
+    if (!autoPromptDismissed) player.play(0, true);
+  }, 450);
 })();
 
 </script>
