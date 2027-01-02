@@ -5945,5 +5945,53 @@ if(panel&&!document.getElementById('v7seek')){
 }
 })();
 </script>
+
+<style id="v8-clip-hien">
+/* v8: clip động LUÔN hiện — chỉ ẩn controls gốc, không ẩn video */
+#leftVisualBox{position:relative!important}
+#v8clip{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ object-fit:cover!important;display:block!important;visibility:visible!important;opacity:1!important;
+ z-index:5!important;pointer-events:none!important;background:#000}
+video#activeFlowVideo{display:block!important;visibility:visible!important;opacity:1!important}
+</style>
+<script>
+(function(){
+var CLIPS={1:'02',2:'03',3:'04',9:'10',10:'11',14:'15',20:'21',22:'23',25:'26',29:'30'};
+var cache={};
+function load(nn){
+ if(cache[nn])return Promise.resolve(cache[nn]);
+ return fetch('videos/slide-'+nn+'-v6.mp4.b64').then(function(r){return r.text();}).then(function(t){
+  var bin=atob(t.trim()),arr=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  cache[nn]=URL.createObjectURL(new Blob([arr],{type:'video/mp4'}));return cache[nn];
+ });
+}
+Object.keys(CLIPS).forEach(function(k){load(CLIPS[k]).catch(function(){});});
+function ensure(){
+ var box=document.getElementById('leftVisualBox');if(!box)return;
+ var idx=(typeof cur!=='undefined')?cur:-1;
+ var old=document.getElementById('v8clip');
+ if(!CLIPS[idx]){if(old)old.remove();return;}
+ var nn=CLIPS[idx];
+ if(old&&old.dataset.nn===nn&&old.parentNode===box){
+   old.muted=true;old.loop=true;if(old.paused)old.play().catch(function(){});return;
+ }
+ load(nn).then(function(url){
+  if((typeof cur!=='undefined'?cur:-1)!==idx)return;
+  var b=document.getElementById('leftVisualBox');if(!b)return;
+  var v=document.getElementById('v8clip');
+  if(!v||v.parentNode!==b){if(v)v.remove();v=document.createElement('video');v.id='v8clip';b.appendChild(v);}
+  var s=(window.SLIDES&&window.SLIDES[idx])||{};
+  v.dataset.nn=nn;v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;
+  v.setAttribute('playsinline','');v.removeAttribute('controls');v.controls=false;
+  var poster=s.customFlowImageUrl||s.image_flow_webp||s.image_webp||'';
+  if(poster)v.poster=poster;
+  if(v.src!==url){v.src=url;v.load();}
+  v.play().catch(function(){});
+ }).catch(function(){});
+}
+setInterval(ensure,400);ensure();
+})();
+</script>
 </body>
 </html>
