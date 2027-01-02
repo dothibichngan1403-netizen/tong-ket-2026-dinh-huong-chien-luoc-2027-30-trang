@@ -2430,7 +2430,7 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
         this.readingAll = false;
         clearInterval(this.karaokeTimer);
         try { this.narrationAudio.pause(); } catch (e) {}
-        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        try { if ('__ktcsNoSpeech' in window) window.__ktcsNoSpeech.cancel(); } catch (e) {}
         if (this.mode === 'narration' || this.mode === 'dub') this.mode = 'idle';
         this.updateUI();
       },
@@ -2454,7 +2454,7 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
           this.narrationAudio.onended = null;
           this.narrationAudio.ontimeupdate = null;
         } catch (e) {}
-        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        try { if ('__ktcsNoSpeech' in window) window.__ktcsNoSpeech.cancel(); } catch (e) {}
         if (resetPos) {
           const fill = document.getElementById('inlineAudioFill');
           if (fill) fill.style.width = '0%';
@@ -2530,7 +2530,7 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
           try {
             this.lastAudioMetaKey = metaKey;
             this.narrationAudio.pause();
-            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (window.__ktcsNoSpeech) window.__ktcsNoSpeech.cancel();
             this.narrationAudio.src = prebuiltSrc;
             this.narrationAudio.load();
             this.narrationAudio.playbackRate = effectiveRate;
@@ -2575,13 +2575,13 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
           } catch (e) {}
         }
 
-        if ('speechSynthesis' in window && this.token === myToken) {
+        if ('__ktcsNoSpeech' in window && this.token === myToken) {
           const origWords = cleanText.split(/\s+/).filter(Boolean);
           const startWordIdx = Math.min(Math.max(0, origWords.length - 1), Math.floor(resumeRatio * origWords.length));
           const sliceText = normalizeTtsPronunciation(origWords.slice(startWordIdx).join(' ') || cleanText);
           const u = new SpeechSynthesisUtterance(sliceText);
           u.lang = 'vi-VN'; u.rate = effectiveRate; u.pitch = preset.webPitch || 1.0;
-          const voices = window.speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().includes('vi'));
+          const voices = window.__ktcsNoSpeech.getVoices().filter(v => (v.lang || '').toLowerCase().includes('vi'));
           if (voices.length) {
             u.voice = voiceGender === 'female'
               ? (voices.find(v => /hoaimy|female|nu/i.test(v.name)) || voices[0])
@@ -2609,7 +2609,7 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
               onComplete();
             }
           };
-          window.speechSynthesis.speak(u);
+          window.__ktcsNoSpeech.speak(u);
           return;
         }
         onComplete();
@@ -2747,11 +2747,11 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
           aud.play().catch(() => this.startNarration(cur, false, false));
           return;
         }
-        if ('speechSynthesis' in window && window.speechSynthesis.paused && this.lastAudioMetaKey === metaKey) {
+        if ('__ktcsNoSpeech' in window && window.__ktcsNoSpeech.paused && this.lastAudioMetaKey === metaKey) {
           this.muteAndPauseAllVideos(null, false);
           this.silenceAllIframes(true);
           this.mode = 'narration'; this.speaking = true; this.readingAll = false; this.updateUI();
-          try { window.speechSynthesis.resume(); return; } catch (e) {}
+          try { window.__ktcsNoSpeech.resume(); return; } catch (e) {}
         }
         this.startNarration(cur, false, false);
       }
@@ -2808,7 +2808,7 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
         if (window.KTCSAudioLock && window.KTCSAudioLock.narrationAudio) {
           window.KTCSAudioLock.narrationAudio.pause();
         }
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (window.__ktcsNoSpeech) window.__ktcsNoSpeech.cancel();
       } catch (e) {}
       syncVoiceGenderBadges();
       const s = SLIDES[cur];
@@ -5010,7 +5010,78 @@ if (Array.isArray(window.SLIDES) && window.SLIDES[0] && window.SLIDES[0].title_p
       const s = (typeof SLIDES !== 'undefined' && SLIDES[idx]) ? SLIDES[idx] : {};
       const w = window.open('', 'KTCSPresenterView', 'width=900,height=600');
       if (w) {
-        w.document.write('<html><head><title>Presenter View - KTCSxAI</title><style>body{font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px;line-height:1.6;}h2{color:#38bdf8;}</style></head><body><h2>Trang ' + (idx+1) + ': ' + (s.title_plain||'') + '</h2><p><strong>💎 Danh ngôn:</strong> ' + (s.quote||'') + '</p><p><strong>📝 Phao Giảng Viên:</strong> ' + (s.presenterNotes||'') + '</p><p><strong>🎙️ Thuyết minh:</strong> ' + (s.script||'') + '</p></body></html>');
+        w.document.write('<html><head><title>Presenter View - KTCSxAI</title><style>body{font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px;line-height:1.6;}h2{color:#38bdf8;}</style></head><body><h2>Trang ' + (idx+1) + ': ' + (s.title_plain||'') + '</h2><p><strong>💎 Danh ngôn:</strong> ' + (s.quote||'') + '</p><p><strong>📝 Phao Giảng Viên:</strong> ' + (s.presenterNotes||'') + '</p><p><strong>🎙️ Thuyết minh:</strong> ' + (s.script||'') + '</p>
+<style id="v5-gon-nut">
+#hudTopbar,#bottomStudioDock,#drawToolbar,#ktcsMobileAudioBar,#liveCinemaDubBar,#councilPip,.media-edge-nav,#ktcsAutoPrompt{display:none!important}
+body{padding-bottom:76px!important}
+#v5bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;display:flex;gap:10px}
+#v5bar button{min-height:52px;padding:0 22px;border-radius:999px;border:1px solid #f5c451;background:rgba(10,15,30,.92);color:#fff;font:700 16px 'Be Vietnam Pro',sans-serif;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#v5play{background:linear-gradient(135deg,#b45309,#f59e0b)!important}
+#v5panel{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:100000;width:min(340px,92vw);max-height:78vh;overflow:auto;background:rgba(10,15,30,.97);border:1px solid #f5c451;border-radius:18px;padding:14px;color:#fff;font-family:'Be Vietnam Pro',sans-serif;display:none;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#v5panel.open{display:block}
+#v5panel h3{margin:0 36px 10px 0;font-size:17px}
+#v5close{position:absolute;top:8px;right:10px;width:40px;height:40px;border-radius:50%;border:1px solid #f5c451;background:transparent;color:#fff;font-size:18px;cursor:pointer}
+#v5panel .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#v5panel button,#v5panel select,#v5panel a{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(245,196,81,.7);background:rgba(255,255,255,.08);color:#fff;font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#v5panel label{font-size:13px;color:#fde68a;font-weight:700;display:block;margin-top:10px}
+#v5night{position:fixed;inset:0;background:#000;z-index:100001;display:none;align-items:flex-end;justify-content:center;padding-bottom:40px}
+#v5night button{min-height:52px;padding:0 24px;border-radius:999px;border:1px solid #666;background:#111;color:#ddd;font:700 15px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+</style>
+<div id="v5bar">
+<button id="v5play" type="button">▶ Nghe toàn bài</button>
+<button id="v5adj" type="button">⚙ Điều chỉnh</button>
+</div>
+<div id="v5panel" role="dialog" aria-label="Điều chỉnh">
+<button id="v5close" type="button" aria-label="Đóng">✕</button>
+<h3>⚙ Điều chỉnh</h3>
+<label>Trang</label>
+<div class="row"><button type="button" onclick="prevSlide()">◀ Trang trước</button>
+<select id="v5slide" aria-label="Chọn trang"></select>
+<button type="button" onclick="nextSlide()">Trang sau ▶</button></div>
+<label>Giọng đọc</label>
+<div class="row"><button type="button" onclick="window.KTCSContinuousPlayer&&window.KTCSContinuousPlayer.setGender('nu')">👩 Giọng nữ</button>
+<button type="button" onclick="window.KTCSContinuousPlayer&&window.KTCSContinuousPlayer.setGender('nam')">👨 Giọng nam</button>
+<button type="button" onclick="toggleNarrationCurrent()">▶ Nghe trang này</button></div>
+<label>Tốc độ · Tự lật trang</label>
+<div class="row"><button type="button" id="v5speed" onclick="window.KTCSContinuousPlayer&&window.KTCSContinuousPlayer.cycleSpeed();setTimeout(v5sync,50)">⏱️ Tốc độ</button>
+<button type="button" onclick="window.KTCSContinuousPlayer&&window.KTCSContinuousPlayer.toggleAutoFlip()">📖 Hình chạy theo giọng</button></div>
+<label>Giao diện</label>
+<div class="row"><select id="v5style" aria-label="Giao diện">
+<option value="cinema">🎬 Điện Ảnh Chân Thực</option><option value="sketch">🎨 Bản Vẽ Tươi Đẹp</option>
+<option value="focus">📖 Đọc Tập Trung</option><option value="halong">🌿 Thiền Ngọc</option></select>
+<button type="button" onclick="changeFontScale(-0.1)">A−</button>
+<button type="button" onclick="changeFontScale(0.1)">A+</button></div>
+<label>Phụ đề · Nghe đêm · Hiệu ứng</label>
+<div class="row"><button type="button" onclick="toggleKaraokeBar()">💬 Phụ đề CC</button>
+<button type="button" onclick="document.getElementById('v5night').style.display='flex'">🌙 Nghe đêm · màn hình đen</button>
+<button type="button" onclick="triggerSlideCelebration()">🎆 Pháo hoa tung toé</button></div>
+<label>Tải MP3 nghe tắt màn hình</label>
+<div class="row"><a href="audio/full_lecture_nu.mp3" download>⬇ MP3 giọng nữ</a>
+<a href="audio/full_lecture_nam.mp3" download>⬇ MP3 giọng nam</a></div>
+</div>
+<div id="v5night"><button type="button" onclick="document.getElementById('v5night').style.display='none'">✕ Thoát nghe đêm</button></div>
+<script>
+(function(){
+var sel=document.getElementById('v5slide');
+for(var i=0;i<30;i++){var o=document.createElement('option');o.value=i;o.textContent='Trang '+(i+1)+'/30';sel.appendChild(o);}
+sel.onchange=function(){goToSlide(parseInt(this.value,10));};
+document.getElementById('v5style').onchange=function(){changeStyle(this.value);};
+var panel=document.getElementById('v5panel');
+document.getElementById('v5adj').onclick=function(){panel.classList.toggle('open');};
+document.getElementById('v5close').onclick=function(){panel.classList.remove('open');};
+var play=document.getElementById('v5play');
+play.onclick=function(){window.KTCSContinuousPlayer&&window.KTCSContinuousPlayer.togglePlay();};
+window.v5sync=function(){var b=document.getElementById('kmaSpeedBtn');if(b)document.getElementById('v5speed').textContent='⏱️ '+b.textContent.replace(/[^0-9.x]/g,'');};
+setInterval(function(){
+ var a=document.getElementById('ktcsContinuousAudio');
+ play.textContent=(a&&!a.paused)?'⏸ Tạm dừng':'▶ Nghe toàn bài';
+ if(typeof cur!=='undefined')sel.value=cur;
+},600);
+var wl=null;
+document.addEventListener('play',function(){try{if('wakeLock' in navigator)navigator.wakeLock.request('screen').then(function(w){wl=w;});}catch(e){}},true);
+})();
+</script>
+</body></html>');
         w.document.close();
       }
     }
@@ -5568,7 +5639,7 @@ window.ktcsSendSlideToGemini = function() {
         if (window.KTCSAudioLock && typeof window.KTCSAudioLock.stopNarration === 'function') {
           window.KTCSAudioLock.stopNarration(false);
         }
-        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (window.__ktcsNoSpeech) window.__ktcsNoSpeech.cancel();
       } catch (e) {}
       active = true;
       const startIdx = (typeof fromSlideIdx === 'number')
