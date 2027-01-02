@@ -5891,6 +5891,22 @@ if(a0){a0.addEventListener('timeupdate',v6sync);a0.addEventListener('loadedmetad
 setInterval(v6sync,250);v6sync();
 var wl=null;
 document.addEventListener('play',function(){try{if('wakeLock' in navigator)navigator.wakeLock.request('screen').then(function(w){wl=w;});}catch(e){}},true);
+/* 10 clip hình động v6: ping-pong tắt tiếng, poster hình gốc */
+var CLIPS={1:'02',2:'03',3:'04',9:'10',10:'11',14:'15',20:'21',22:'23',25:'26',29:'30'};
+Object.keys(CLIPS).forEach(function(k){
+ var idx=parseInt(k,10),nn=CLIPS[k];
+ fetch('videos/slide-'+nn+'-v6.mp4.b64').then(function(r){return r.text();}).then(function(t){
+  var bin=atob(t.trim()),arr=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  var url=URL.createObjectURL(new Blob([arr],{type:'video/mp4'}));
+  if(window.SLIDES&&window.SLIDES[idx])window.SLIDES[idx].video=url;
+  if(typeof cur!=='undefined'&&cur===idx&&typeof renderSlide==='function')renderSlide();
+ }).catch(function(){});
+});
+setInterval(function(){
+ var v=document.getElementById('activeFlowVideo');
+ if(v&&v.src&&v.src.indexOf('blob:')===0){v.muted=true;v.loop=true;v.playsInline=true;if(v.playbackRate!==1)v.playbackRate=1;if(v.paused)v.play().catch(function(){});}
+},700);
 })();
 </script>
 </body>
