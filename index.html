@@ -5909,5 +5909,41 @@ setInterval(function(){
 },700);
 })();
 </script>
+
+<style id="v7-gon-tuyet-doi">
+/* v7: màn hình chính TUYỆT ĐỐI chỉ ▶ Nghe toàn bài + đồng hồ + ⚙ Điều chỉnh */
+.ktcs-voice-badge,.vid-speed-slider-wrap,.audio-progress-track,.stage-splitter,
+.video-toolbar-dock,.ktcs-single-dock,.script-audio-box,.media-mode-switch,
+.karaoke-controls-row,.dot-item,#slideAudioStatusBadge,.audio-pill-badge,
+.mag-zoom-pill,#magZoomPill,.dock-page-badge,.slide-era-pill,.ktcs-badge,
+#inlineAudioTime,.soundwave-bar,.flip-section-head select,
+[class*="speed-slider"],[class*="seek"],[class*="progress-track"]{display:none!important}
+video::-webkit-media-controls{display:none!important}
+#v6panel input[type=range]{display:block!important;width:100%;min-height:44px;accent-color:#f5c451}
+#v6panel .v7val{color:#fde047;font-weight:800;font-size:13px}
+</style>
+<script>
+(function(){
+/* Bỏ controls gốc của video (thanh tua/nút phụ trên clip) */
+setInterval(function(){
+ document.querySelectorAll('video').forEach(function(v){v.removeAttribute('controls');v.controls=false;});
+},500);
+/* Đưa thanh tua + tốc độ video vào hộp Điều chỉnh */
+var panel=document.getElementById('v6panel');
+if(panel&&!document.getElementById('v7seek')){
+ var lab=document.createElement('label');lab.textContent='Tua bài nghe';
+ var seek=document.createElement('input');seek.type='range';seek.id='v7seek';seek.min=0;seek.max=1000;seek.value=0;
+ seek.setAttribute('aria-label','Tua bài nghe');
+ seek.oninput=function(){window.KTCSContinuousPlayer&&window.KTCSContinuousPlayer.onSeekInput&&window.KTCSContinuousPlayer.onSeekInput(this.value);};
+ var lab2=document.createElement('label');lab2.innerHTML='Tốc độ hình động <span class="v7val" id="v7vidval">0.25x</span>';
+ var vs=document.createElement('input');vs.type='range';vs.id='v7vidspeed';vs.min=0.25;vs.max=1.5;vs.step=0.05;vs.value=0.25;
+ vs.setAttribute('aria-label','Tốc độ hình động');
+ vs.oninput=function(){document.getElementById('v7vidval').textContent=Number(this.value).toFixed(2)+'x';window.ktcsSetVideoSpeed&&ktcsSetVideoSpeed(this.value);};
+ panel.appendChild(lab);panel.appendChild(seek);panel.appendChild(lab2);panel.appendChild(vs);
+ setInterval(function(){var a=document.getElementById('ktcsContinuousAudio');
+  if(a&&a.duration>0&&document.activeElement!==seek)seek.value=Math.round(a.currentTime/a.duration*1000);},500);
+}
+})();
+</script>
 </body>
 </html>
